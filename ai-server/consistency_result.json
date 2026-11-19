@@ -1,0 +1,135 @@
+{
+    "evaluationCount": 5,
+    "scores": [
+        87.69,
+        87.45,
+        86.26,
+        86.17,
+        87.93
+    ],
+    "meanScore": 87.1,
+    "standardDeviation": 0.8261,
+    "results": [
+        {
+            "diaryElements": [
+                "사람",
+                "강아지",
+                "공원",
+                "산책",
+                "하늘",
+                "구름",
+                "나무",
+                "꽃"
+            ],
+            "imageDescription": "맑은 날 풀밭에서 머리에 붉은 리본을 묶은 여자아이가 목줄을 잡고 강아지와 함께 걷고 있습니다. 하늘에는 해와 구름이 떠 있고, 주변에는 나무와 분홍색 꽃이 핀 풀숲이 있습니다.",
+            "matchedElements": [
+                "사람",
+                "강아지",
+                "산책",
+                "하늘",
+                "구름",
+                "나무",
+                "꽃"
+            ],
+            "elementMatchRatio": 0.875,
+            "semanticSimilarity": 0.8815,
+            "relevanceScore": 87.69
+        },
+        {
+            "diaryElements": [
+                "사람",
+                "강아지",
+                "공원",
+                "산책",
+                "하늘",
+                "구름",
+                "나무",
+                "꽃"
+            ],
+            "imageDescription": "야외 풀밭에서 여자아이가 강아지의 목줄을 잡고 함께 걷고 있습니다. 하늘에는 해와 구름이 떠 있고, 주변에는 나무와 꽃풀이 그려져 있습니다.",
+            "matchedElements": [
+                "사람",
+                "강아지",
+                "산책",
+                "하늘",
+                "구름",
+                "나무",
+                "꽃"
+            ],
+            "elementMatchRatio": 0.875,
+            "semanticSimilarity": 0.8735,
+            "relevanceScore": 87.45
+        },
+        {
+            "diaryElements": [
+                "강아지",
+                "공원",
+                "산책",
+                "하늘",
+                "구름",
+                "나무",
+                "꽃"
+            ],
+            "imageDescription": "분홍색 상의를 입은 아이가 줄을 잡고 강아지와 함께 풀밭 위를 걷고 있습니다. 하늘에는 해와 구름이 떠 있고 주변에는 나무와 꽃이 있습니다.",
+            "matchedElements": [
+                "강아지",
+                "산책",
+                "하늘",
+                "구름",
+                "나무",
+                "꽃"
+            ],
+            "elementMatchRatio": 0.8571,
+            "semanticSimilarity": 0.8754,
+            "relevanceScore": 86.26
+        },
+        {
+            "diaryElements": [
+                "강아지",
+                "공원",
+                "산책",
+                "하늘",
+                "구름",
+                "나무",
+                "꽃"
+            ],
+            "imageDescription": "해와 구름이 떠 있는 야외 풀밭에서 리본을 한 아이가 강아지의 목줄을 잡고 걷고 있습니다. 아이와 강아지 주변으로는 나무와 분홍색 꽃이 피어 있는 풀숲이 늘어서 있습니다.",
+            "matchedElements": [
+                "강아지",
+                "산책",
+                "하늘",
+                "구름",
+                "나무",
+                "꽃"
+            ],
+            "elementMatchRatio": 0.8571,
+            "semanticSimilarity": 0.8723,
+            "relevanceScore": 86.17
+        },
+        {
+            "diaryElements": [
+                "나",
+                "강아지",
+                "공원",
+                "산책",
+                "하늘",
+                "구름",
+                "나무",
+                "꽃"
+            ],
+            "imageDescription": "맑은 하늘 아래 해와 구름이 떠 있는 풀밭에서 분홍색 상의와 파란색 하의를 입은 아이가 목줄을 잡고 강아지와 함께 걸어가고 있습니다. 아이와 강아지 주위에는 큰 나무와 분홍색 꽃이 핀 풀숲이 배치되어 있습니다.",
+            "matchedElements": [
+                "나",
+                "강아지",
+                "산책",
+                "하늘",
+                "구름",
+                "나무",
+                "꽃"
+            ],
+            "elementMatchRatio": 0.875,
+            "semanticSimilarity": 0.8892,
+            "relevanceScore": 87.93
+        }
+    ]
+}

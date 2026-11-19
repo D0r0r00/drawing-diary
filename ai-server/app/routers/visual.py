@@ -28,17 +28,25 @@ async def analyze_diary_visual(
             detail="PNG 또는 JPEG 이미지만 업로드할 수 있습니다."
         )
 
-    # 2. 이미지 읽기
-    image_data = await file.read()
+    # ==========================================
+    # 2. 이미지 크기 제한
+    # ==========================================
 
+    MAX_IMAGE_SIZE = 10 * 1024 * 1024
+
+    image_data = await file.read(
+        MAX_IMAGE_SIZE + 1
+    )
+
+    # 빈 이미지 확인
     if not image_data:
         raise HTTPException(
             status_code=400,
             detail="이미지 파일이 비어 있습니다."
         )
 
-    # 3. 이미지 크기 확인
-    if len(image_data) > 10 * 1024 * 1024:
+    # 이미지 크기 확인
+    if len(image_data) > MAX_IMAGE_SIZE:
         raise HTTPException(
             status_code=413,
             detail="이미지는 10MB 이하여야 합니다."

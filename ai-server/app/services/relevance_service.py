@@ -148,7 +148,14 @@ def calculate_element_match(
 ):
 
     if not diary_elements:
-        return 0.0, []
+        raise ValueError(
+            "일기에서 평가 가능한 핵심 요소를 추출하지 못했습니다."
+        )
+
+    if not image_description.strip():
+        raise ValueError(
+            "그림 장면 설명이 비어 있습니다."
+       )
 
     prompt = f"""
 다음은 원본 일기에서 추출한 핵심 요소와
@@ -258,6 +265,10 @@ def calculate_semantic_similarity(
 # 6. 최종 그림 전달력 평가
 # ==========================================
 
+# ==========================================
+# 6. 최종 그림 전달력 평가
+# ==========================================
+
 def evaluate_relevance(
     text: str,
     image_bytes: bytes,
@@ -267,39 +278,75 @@ def evaluate_relevance(
     # 1. 일기 핵심 요소 추출
     diary_elements = extract_diary_elements(text)
 
-    # 2. 그림만 보고 설명 생성
+    if not diary_elements:
+        raise ValueError(
+            "평가 가능한 일기 핵심 요소가 없습니다."
+        )
+
+    # 2. 그림만 보고 장면 설명 생성
     image_description = describe_image(
         image_bytes,
         mime_type
     )
 
-    # 3. 핵심 요소 일치율
-    match_ratio, matched_elements = (
-        calculate_element_match(
-            diary_elements,
-            image_description
-        )
+    # 3. 핵심 요소 일치율 계산
+    match_ratio, matched_elements = calculate_element_match(
+        diary_elements,
+        image_description
     )
 
-    # 4. 의미 유사도
-    semantic_similarity = (
-        calculate_semantic_similarity(
-            text,
-            image_description
-        )
+    # 4. 임베딩 의미 유사도 계산
+    semantic_similarity = calculate_semantic_similarity(
+        text,
+        image_description
     )
 
-    # 5. 최종 전달력 점수
+    # 5. 최종 전달력 점수 계산
+    # 가중치는 임시 설정값
+    ELEMENT_WEIGHT = 0.7
+    SEMANTIC_WEIGHT = 0.3
+
     final_score = (
-        0.7 * match_ratio
-        + 0.3 * semantic_similarity
+        ELEMENT_WEIGHT * match_ratio
+        + SEMANTIC_WEIGHT * semantic_similarity
     ) * 100
 
+    final_score = round(
+        max(0, min(100, final_score)),
+        2
+    )
+
+    # 6. 핵심 요소 일치율 백분율 변환
+    element_match_score = round(
+        match_ratio * 100,
+        2
+    )
+
+    # 7. 의미 유사도 백분율 변환
+    semantic_score = round(
+        semantic_similarity * 100,
+        2
+    )
+
+    # 8. 평가 결과 반환
     return {
         "diaryElements": diary_elements,
+
         "imageDescription": image_description,
+
         "matchedElements": matched_elements,
+
+        "totalElements": len(diary_elements),
+
+        "matchedCount": len(matched_elements),
+
         "elementMatchRatio": match_ratio,
+
+        "elementMatchScore": element_match_score,
+
         "semanticSimilarity": semantic_similarity,
-        "relevanceScore": round(final_score, 2)
+
+        "semanticScore": semantic_score,
+
+        "relevanceScore": final_score
     }

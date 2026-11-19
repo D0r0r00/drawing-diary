@@ -37,28 +37,32 @@ def analyze_image(image_path: str):
     # 2. HSV 변환 및 그림 영역 추출
     # ==========================================
 
+    # BGR 이미지를 HSV 색상 공간으로 변환
     hsv = cv2.cvtColor(
         image,
         cv2.COLOR_BGR2HSV
     )
 
-    gray = cv2.cvtColor(
-        image,
-        cv2.COLOR_BGR2GRAY
-    )
+    # 채도와 명도 추출
+    saturation = hsv[:, :, 1]
+    value = hsv[:, :, 2]
 
-    # 흰색 배경 제외
-    drawing_mask = gray < 245
+    # 색상이 뚜렷하거나 어두운 픽셀을 그림으로 판단
+    drawing_mask = (
+        (saturation > 35) |
+        (value < 210)
+    )
 
     drawing_pixels = np.count_nonzero(
         drawing_mask
     )
 
+    # 그림 영역이 없는 경우
     if drawing_pixels == 0:
         return {
             "colorRatio": 0,
             "colorEntropy": 0,
-            "colorHarmony": None,
+            "colorConcentration": None,
             "canvasUsage": 0,
             "pixelCoverage": 0,
             "centerX": 0,
@@ -66,8 +70,8 @@ def analyze_image(image_path: str):
             "spatialDistribution": [
                 [0] * 3 for _ in range(3)
             ]
-        }
-
+        }   
+    
     # ==========================================
     # 3. 채색 비율
     # ==========================================
@@ -75,7 +79,7 @@ def analyze_image(image_path: str):
     saturation = hsv[:, :, 1]
 
     colored_mask = (
-        (saturation > 30)
+        (saturation > 35)
         & drawing_mask
     )
 
@@ -131,11 +135,8 @@ def analyze_image(image_path: str):
         entropy = 0
 
     # ==========================================
-    # 5. 색채 조화도 (보조 지표)
+    # 5. 주요 색상 집중도 (보조 지표)
     # ==========================================
-
-    # 주요 색상의 Hue 분포를 이용한
-    # 간단한 색상 집중도 지표
 
     if hue_values.size > 0:
 
@@ -150,12 +151,12 @@ def analyze_image(image_path: str):
             hist.max() / hist.sum()
         )
 
-        color_harmony = float(
+        color_concentration = float(
             dominant_ratio
         )
 
     else:
-        color_harmony = None
+        color_concentration = None
 
     # ==========================================
     # 6. 화면 사용률
@@ -232,9 +233,9 @@ def analyze_image(image_path: str):
         "colorEntropy": round(
             float(entropy), 4
         ),
-        "colorHarmony": (
-            round(color_harmony, 4)
-            if color_harmony is not None
+        "colorConcentration": (
+            round(color_concentration, 4)
+            if color_concentration is not None
             else None
         ),
         "canvasUsage": round(

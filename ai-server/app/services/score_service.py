@@ -1,12 +1,12 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from google.genai import types
 
 from app.services.gemini_service import client
 
 
 class GeminiScoreResult(BaseModel):
-    relationScore: int
-    colorScore: int
+    relationScore: int = Field(ge=0, le=100)
+    colorScore: int = Field(ge=0, le=100)
     feedback: str
 
 
