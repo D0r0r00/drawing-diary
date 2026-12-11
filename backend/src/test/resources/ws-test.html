@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>실시간 드로잉 WebSocket 테스트</title>
+<!--
+  실시간 협업 드로잉(STOMP over WebSocket) 수동 확인용 페이지이자 프론트 연동 참고 구현.
+
+  사용법
+    1. 이 폴더를 정적 서버로 띄운다:  python -m http.server 5500
+       (file:// 로 열면 Origin이 null이라 서버가 연결을 거부한다)
+    2. http://localhost:5500/ws-test.html 을 탭 두 개로 연다
+    3. 각 탭에 서로 다른 방 멤버의 accessToken과 같은 roomId를 넣고 [연결]
+    4. 한쪽 캔버스에 그리면 다른 쪽에 나타난다
+
+  핵심은 connect() 안의 "접속 순서 5단계"다. 프론트도 이 순서를 그대로 따라야 한다.
+-->
+<script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.0.0/bundles/stomp.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sockjs-client@1.6.1/dist/sockjs.min.js"></script>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 16px; }
+  fieldset { margin-bottom: 8px; }
+  label { margin-right: 12px; }
+  input[type=text] { width: 360px; }
+  #board { border: 1px solid #888; background: #fff; touch-action: none; cursor: crosshair; }
+  #log { height: 140px; overflow: auto; background: #f4f4f4; font: 12px monospace; padding: 6px; }
+</style>
+</head>
+<body>
+<h3>실시간 드로잉 WebSocket 테스트</h3>
+
+<fieldset>
+  <label>서버 <input type="text" id="baseUrl" value="http://localhost:8080"></label><br>
+  <label>accessToken <input type="text" id="token" placeholder="Bearer 없이 토큰만"></label><br>
+  <label>roomId <input type="text" id="roomId" style="width:80px"></label>
+  <button id="connectBtn">연결</button>
+  <button id="disconnectBtn">끊기</button>
+  <button id="saveBtn" title="프론트의 임시 저장과 같은 PUT /api/rooms/{id}/canvas">캔버스 저장(PUT)</button>
+  <span>상태: <b id="status">disconnected</b></span>
+</fieldset>
+
+<fieldset>
+  <label>도구 <select id="tool"><option value="pen">pen</option><option value="eraser">eraser</option></select></label>
+  <label>색 <input type="color" id="color" value="#e03131"></label>
+  <label>굵기 <input type="number" id="size" value="6" min="1" max="50" style="width:50px"></label>
+  <label>투명도 <input type="number" id="opacity" value="1" min="0" max="1" step="0.1" style="width:50px"></label>
+  <span>내 userId: <b id="myId">-</b> / 받은 획: <b id="received">0</b></span>
+</fieldset>
+
+<canvas id="board" width="600" height="400"></canvas>
+<div id="log"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const board = $("board");
+const ctx = board.getContext("2d");
+
+let client = null;
+let myUserId = null;
+let live = false;          // false인 동안(기존 그림 로딩 중) 들어온 획은 버퍼에 쌓는다
+let buffer = [];
+let receivedCount = 0;
+
+function log(message) {
+  const line = document.createElement("div");
+  line.textContent = new Date().toLocaleTimeString() + "  " + message;
+  $("log").prepend(line);
+}
+
+function setStatus(text) {
+  $("status").textContent = text;
+  document.body.dataset.status = text;   // 자동화 테스트가 읽는다
+}
+
+// accessToken의 sub가 userId다. 서명 검증은 서버 몫이고, 여기서는 내 획을 걸러내는 데만 쓴다.
+function userIdFromToken(token) {
+  try {
+    const payload = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+    return Number(payload.sub);
+  } catch {
+    return null;
+  }
+}
+
+// ───────────────────────── 그리기 ─────────────────────────
+
+function drawStroke(stroke) {
+  const points = stroke.points || [];
+  if (points.length === 0) return;
+  ctx.save();
+  ctx.globalCompositeOperation = stroke.tool === "eraser" ? "destination-out" : "source-over";
+  ctx.globalAlpha = stroke.opacity ?? 1;
+  ctx.strokeStyle = stroke.color || "#000";
+  ctx.lineWidth = stroke.size || 1;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(points[0][0], points[0][1]);
+  for (let i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
+  if (points.length === 1) ctx.lineTo(points[0][0] + 0.1, points[0][1]);
+  ctx.stroke();
+  ctx.restore();
+}
+
+// 프론트(draftRooms.toImageSrc)와 같은 규칙으로 저장본을 이미지 src로 바꾼다.
+// 저장본은 PNG base64이고, 한 번 더 base64로 감싸져 올 수도 있다.
+function toImageSrc(canvasData) {
+  if (canvasData.startsWith("data:image")) return canvasData;
+  if (!canvasData.startsWith("iVBOR")) {
+    try {
+      const decoded = atob(canvasData);
+      if (decoded.startsWith("data:image")) return decoded;
+      if (decoded.startsWith("iVBOR")) return "data:image/png;base64," + decoded;
+    } catch { /* base64가 아니면 원래 값으로 시도 */ }
+  }
+  return "data:image/png;base64," + canvasData;
+}
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+
+async function drawSavedCanvas(baseUrl, roomId, token) {
+  const res = await fetch(`${baseUrl}/api/rooms/${roomId}/canvas`, {
+    headers: { Authorization: "Bearer " + token },
+  });
+  if (!res.ok) throw new Error("기존 그림 조회 실패 HTTP " + res.status);
+  const data = await res.json();
+  if (data.canvasData) {
+    const img = await loadImage(toImageSrc(data.canvasData));
+    ctx.drawImage(img, 0, 0, board.width, board.height);
+    log("기존 그림을 그렸다");
+  } else {
+    log("저장된 그림 없음");
+  }
+}
+
+// ───────────────────────── 연결: 접속 순서 5단계 ─────────────────────────
+
+function connect() {
+  const baseUrl = $("baseUrl").value.replace(/\/$/, "");
+  const token = $("token").value.trim();
+  const roomId = $("roomId").value.trim();
+  if (!token || !roomId) { alert("토큰과 roomId를 넣으세요"); return; }
+
+  myUserId = userIdFromToken(token);
+  $("myId").textContent = myUserId ?? "?";
+
+  client = new StompJs.Client({
+    // SockJS: 웹소켓이 막힌 네트워크에서도 붙는다. 순수 WebSocket이면
+    // brokerURL: "ws(s)://.../ws" 로 바꾸고 이 줄을 빼면 된다.
+    webSocketFactory: () => new SockJS(baseUrl + "/ws"),
+    connectHeaders: { Authorization: "Bearer " + token },
+    reconnectDelay: 3000,          // 끊기면 3초 뒤 재연결. 재연결 때도 onConnect가 다시 불린다
+    heartbeatIncoming: 10000,
+    heartbeatOutgoing: 10000,
+    debug: () => {},
+
+    onConnect: async () => {
+      setStatus("loading");
+      live = false;
+      buffer = [];
+
+      // (1) 구독을 먼저 한다. 그래야 (3)의 GET과 구독 사이에 그어진 획이 사라지지 않는다.
+      client.subscribe(`/topic/rooms/${roomId}`, (frame) => {
+        const stroke = JSON.parse(frame.body);
+        if (stroke.senderId === myUserId) return;     // 내가 보낸 획의 되울림은 무시
+        receivedCount++;
+        $("received").textContent = receivedCount;
+        // (2) 기존 그림을 그리는 중이면 버퍼에 쌓고, (5) 그 뒤로는 바로 그린다
+        if (live) drawStroke(stroke); else buffer.push(stroke);
+      });
+
+      try {
+        // (3) 기존 그림을 받아 그린다
+        ctx.clearRect(0, 0, board.width, board.height);
+        await drawSavedCanvas(baseUrl, roomId, token);
+      } catch (e) {
+        log(e.message);
+      }
+
+      // (4) 그동안 버퍼에 쌓인 획을 받은 순서대로 이어 그린다
+      buffer.forEach(drawStroke);
+      log(`버퍼에 쌓였던 획 ${buffer.length}개를 그렸다`);
+      buffer = [];
+
+      // (5) 이제부터 들어오는 획은 즉시 그린다
+      live = true;
+      setStatus("connected");
+    },
+
+    // 인증 실패·구독 거부 시 서버가 ERROR 프레임을 보내고 연결을 닫는다
+    onStompError: (frame) => {
+      log("서버 거부: " + (frame.headers.message || frame.body));
+      setStatus("rejected");
+    },
+    onWebSocketClose: () => {
+      if (document.body.dataset.status !== "rejected") setStatus("disconnected");
+    },
+  });
+
+  client.activate();
+}
+
+function disconnect() {
+  if (client) client.deactivate();
+  live = false;
+  setStatus("disconnected");
+}
+
+async function saveCanvas() {
+  const baseUrl = $("baseUrl").value.replace(/\/$/, "");
+  const res = await fetch(`${baseUrl}/api/rooms/${$("roomId").value.trim()}/canvas`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + $("token").value.trim() },
+    body: JSON.stringify({ canvasData: board.toDataURL("image/png").split(",")[1] }),
+  });
+  log("캔버스 저장 HTTP " + res.status);
+  document.body.dataset.saved = String(res.status);
+}
+
+// ───────────────────────── 마우스로 그리기 ─────────────────────────
+
+let current = null;
+
+function pointOf(event) {
+  const rect = board.getBoundingClientRect();
+  return [Math.round(event.clientX - rect.left), Math.round(event.clientY - rect.top)];
+}
+
+function currentStyle() {
+  return {
+    tool: $("tool").value,
+    color: $("color").value,
+    size: Number($("size").value),
+    opacity: Number($("opacity").value),
+  };
+}
+
+board.addEventListener("pointerdown", (e) => {
+  current = { ...currentStyle(), points: [pointOf(e)] };
+  board.setPointerCapture(e.pointerId);
+});
+
+board.addEventListener("pointermove", (e) => {
+  if (!current) return;
+  const last = current.points[current.points.length - 1];
+  const next = pointOf(e);
+  current.points.push(next);
+  drawStroke({ ...current, points: [last, next] });   // 내 화면에는 바로 그린다
+});
+
+board.addEventListener("pointerup", () => {
+  if (!current) return;
+  drawStroke(current);
+  // 획이 끝난 시점(mouseup)에 한 번만 발행한다. senderId는 서버가 채운다.
+  if (client && client.connected) {
+    client.publish({
+      destination: `/app/rooms/${$("roomId").value.trim()}/stroke`,
+      body: JSON.stringify(current),
+    });
+  }
+  current = null;
+});
+
+$("connectBtn").onclick = connect;
+$("disconnectBtn").onclick = disconnect;
+$("saveBtn").onclick = saveCanvas;
+setStatus("disconnected");
+</script>
+</body>
+</html>

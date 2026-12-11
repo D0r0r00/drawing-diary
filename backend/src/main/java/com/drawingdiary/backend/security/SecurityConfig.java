@@ -46,6 +46,10 @@ public class SecurityConfig {
                         // 인증을 요구하면 이미지가 아예 렌더링되지 않는다. 업로드(POST)는
                         // 메서드를 GET으로 한정해 그대로 인증 대상으로 남는다.
                         .requestMatchers(HttpMethod.GET, "/api/images/*").permitAll()
+                        // 실시간 드로잉 WebSocket 핸드셰이크(/ws, SockJS의 /ws/**). 브라우저는
+                        // 핸드셰이크에 Authorization 헤더를 붙일 수 없어 여기서는 열어두고,
+                        // 인증은 STOMP CONNECT 프레임에서 한다(StompAuthChannelInterceptor).
+                        .requestMatchers("/ws/**").permitAll()
                         .anyRequest().authenticated()
                 )
                 // 기본 EntryPoint는 403에 스프링 부트 기본 에러 본문을 내려서 실패 사유가

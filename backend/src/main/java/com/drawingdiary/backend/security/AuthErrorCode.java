@@ -15,7 +15,12 @@ public enum AuthErrorCode {
 
     TOKEN_MISSING("인증이 필요합니다"),
     TOKEN_EXPIRED("토큰이 만료되었습니다"),
-    TOKEN_INVALID("유효하지 않은 토큰입니다");
+    TOKEN_INVALID("유효하지 않은 토큰입니다"),
+    /**
+     * 인증은 됐지만 그 대상에 접근할 수 없음. 지금은 실시간 드로잉(STOMP)의 구독 거부에만 쓴다
+     * (방 멤버가 아님, 없는 방, 허용되지 않은 경로). REST의 권한 실패는 기존대로 403 + {message}다.
+     */
+    FORBIDDEN("권한이 없습니다");
 
     private final String message;
 

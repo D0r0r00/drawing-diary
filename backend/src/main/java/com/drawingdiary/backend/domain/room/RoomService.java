@@ -338,6 +338,19 @@ public class RoomService {
         }
     }
 
+    /**
+     * 실시간 드로잉(WebSocket)의 구독·발행 권한 검사용 진입점. 방 조회(find)와 같은 판정이다:
+     * 없는 방이면 RoomNotFoundException, 멤버가 아니면 NotRoomMemberException.
+     *
+     * 발행이 끝난(FINISHED) 방도 막지 않는다 — 중계는 저장과 무관하고, 막을지 여부는
+     * 이 경로의 요구사항에 없다. 막아야 한다면 requireEditableMember로 바꾸면 된다.
+     */
+    @Transactional(readOnly = true)
+    public void requireRoomMember(Long userId, Long roomId) {
+        getRoomOrThrow(roomId);
+        requireMember(roomId, userId);
+    }
+
     private void requireMember(Long roomId, Long userId) {
         if (!roomMemberRepository.existsByRoomIdAndUserId(roomId, userId)) {
             throw new NotRoomMemberException(roomId);

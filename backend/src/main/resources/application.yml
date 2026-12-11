@@ -41,6 +41,11 @@ app:
     # 서버가 날짜 단위로 잘라 내려주는 화면(활동 잔디)이 쓰는 기준.
     # 이것만 바꾸면 저장된 값은 그대로 두고 묶는 기준만 달라진다.
     display: ${APP_TIME_ZONE_DISPLAY:Asia/Seoul}
+  websocket:
+    # 실시간 드로잉 WebSocket(/ws)에 붙을 수 있는 프론트 오리진. 쉼표로 여러 개, 패턴(*) 허용.
+    # 배포에서는 WS_ALLOWED_ORIGINS 환경변수로 덮어쓴다. 오리진 검사는 브라우저 Origin 헤더 기준이라
+    # 경로(/drawing-diary-frontend/)는 넣지 않는다.
+    allowed-origins: ${WS_ALLOWED_ORIGINS:http://localhost:*,http://127.0.0.1:*,https://1462kcal.github.io}
 
 ai:
   server:
