@@ -1,5 +1,8 @@
 package com.drawingdiary.backend.domain.ai;
 
+import com.drawingdiary.backend.domain.ai.dto.MoodAnalysisResponse;
+import com.drawingdiary.backend.domain.ai.dto.RelevanceAnalysisResponse;
+import com.drawingdiary.backend.domain.ai.dto.VisualAnalysisResponse;
 import com.drawingdiary.backend.domain.ai.exception.AiFailureReason;
 import com.drawingdiary.backend.domain.ai.exception.AiServerException;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +32,12 @@ public class AiServerClient {
     private static final String GUIDE_PATH = "/api/ai/guide";
 
     private static final String SCORE_PATH = "/api/ai/score";
+
+    private static final String MOOD_PATH = "/api/ai/mood";
+
+    private static final String VISUAL_PATH = "/api/ai/visual";
+
+    private static final String RELEVANCE_PATH = "/api/ai/relevance";
 
     private final RestClient aiServerRestClient;
 
@@ -85,6 +94,94 @@ public class AiServerClient {
                 "score");
 
         return validate(result);
+    }
+
+    /**
+     * 그림 무드 분석. AI 서버는 파일 파트 이름이 "file"이고 png/jpeg만 받는다(webp는 400).
+     */
+    public MoodAnalysisResponse analyzeMood(byte[] image, String contentType, String filename) {
+        MultipartBodyBuilder body = new MultipartBodyBuilder();
+        addImagePart(body, "file", image, contentType, filename);
+        MoodAnalysisResponse result = postMultipart(MOOD_PATH, body, MoodAnalysisResponse.class, "mood");
+
+        requireFields("mood", result == null ? null : new Object[]{
+                result.brightness(), result.saturation(), result.achromaticRatio(),
+                result.pleasureIndex(), result.dominantColors()});
+        return result;
+    }
+
+    /**
+     * 그림 시각 특성 분석. 파일 파트 이름 "file", png/jpeg만.
+     * colorConcentration은 유채색이 없으면 원래 null이라 필수 검사에서 뺀다.
+     */
+    public VisualAnalysisResponse analyzeVisual(byte[] image, String contentType, String filename) {
+        MultipartBodyBuilder body = new MultipartBodyBuilder();
+        addImagePart(body, "file", image, contentType, filename);
+        VisualAnalysisResponse result = postMultipart(VISUAL_PATH, body, VisualAnalysisResponse.class, "visual");
+
+        requireFields("visual", result == null ? null : new Object[]{
+                result.colorRatio(), result.colorEntropy(), result.canvasUsage(), result.pixelCoverage(),
+                result.centerX(), result.centerY(), result.spatialDistribution()});
+        return result;
+    }
+
+    /**
+     * 그림-일기 관련성 평가. 파트는 "text"와 "image"(점수 산정과 같은 이름), png/jpeg/webp.
+     */
+    public RelevanceAnalysisResponse evaluateRelevance(String text, byte[] image, String contentType, String filename) {
+        MultipartBodyBuilder body = new MultipartBodyBuilder();
+        body.part("text", text);
+        addImagePart(body, "image", image, contentType, filename);
+        RelevanceAnalysisResponse result =
+                postMultipart(RELEVANCE_PATH, body, RelevanceAnalysisResponse.class, "relevance");
+
+        requireFields("relevance", result == null ? null : new Object[]{
+                result.diaryElements(), result.matchedElements(), result.relevanceScore()});
+        if (result.relevanceScore() < 0 || result.relevanceScore() > 100) {
+            throw new AiServerException(AiFailureReason.INVALID_RESPONSE,
+                    "relevance, 점수가 0~100을 벗어남: " + result.relevanceScore());
+        }
+        return result;
+    }
+
+    /**
+     * filename이 없으면 스프링이 이 파트를 파일이 아닌 일반 필드로 보내고,
+     * FastAPI(UploadFile)는 그걸 이미지로 받아주지 않아 422가 난다.
+     */
+    private void addImagePart(MultipartBodyBuilder body, String name, byte[] image, String contentType,
+                              String filename) {
+        body.part(name, new ByteArrayResource(image) {
+            @Override
+            public String getFilename() {
+                return filename;
+            }
+        }).contentType(MediaType.parseMediaType(contentType));
+    }
+
+    private <T> T postMultipart(String path, MultipartBodyBuilder body, Class<T> type, String context) {
+        return call(
+                () -> aiServerRestClient.post()
+                        .uri(path)
+                        .contentType(MediaType.MULTIPART_FORM_DATA)
+                        .body(body.build())
+                        .retrieve()
+                        .body(type),
+                context);
+    }
+
+    /**
+     * 200인데 필드가 빠진 응답을 그대로 내려보내지 않는다. 점수 응답과 같은 이유다:
+     * AI 서버 스펙이 바뀌었을 때 빈 값이 정상 결과처럼 화면에 나가는 걸 막는다.
+     */
+    private void requireFields(String context, Object[] fields) {
+        if (fields == null) {
+            throw new AiServerException(AiFailureReason.INVALID_RESPONSE, context + ", 응답이 비어 있음");
+        }
+        for (Object field : fields) {
+            if (field == null) {
+                throw new AiServerException(AiFailureReason.INVALID_RESPONSE, context + ", 필수 필드 누락");
+            }
+        }
     }
 
     /**
