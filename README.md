@@ -122,5 +122,6 @@ API 서버 주소는 `front/src/api/config.ts`에 있습니다.
 
 ## 문서
 - [API 명세](docs/API.md)
+- [ERD (DB 설계)](docs/ERD.md)
 - [테스트 계정과 시드 데이터](infra/SEED-ACCOUNTS.md)
 - [AI 서버](ai-server/README.md)

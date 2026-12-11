@@ -4,6 +4,8 @@ from pathlib import Path
 
 from app.services.relevance_service import evaluate_relevance
 
+# ai-server 폴더에서 실행: python -m tests.test_consistency (Gemini를 5회 호출한다)
+
 # 테스트할 일기
 DIARY_TEXT = """
 오늘은 날씨가 맑아서 강아지와 함께 공원에 산책을 갔다.

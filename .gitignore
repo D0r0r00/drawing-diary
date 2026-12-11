@@ -2,11 +2,10 @@
 .env
 *.env
 
-# Frontend
-frontend/node_modules/
-frontend/.next/
-frontend/out/
-frontend/.env.local
+# Frontend (front/.gitignore가 node_modules·dist 등을 따로 막는다)
+front/node_modules/
+front/dist/
+front/.env*
 
 # Backend
 backend/build/
