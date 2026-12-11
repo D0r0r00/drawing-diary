@@ -1,0 +1,79 @@
+.nt-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 4px;
+}
+
+.nt-list {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.nt-list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.nt-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  transition: background-color 0.15s;
+}
+
+.nt-item:hover {
+  background: var(--surface-2);
+}
+
+.nt-icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-full);
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+
+.nt-item.unread .nt-icon {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.nt-text {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nt-text strong {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.nt-item.unread .nt-text strong {
+  font-weight: 700;
+}
+
+.nt-text small {
+  color: var(--ink-3);
+  font-size: 13px;
+  white-space: pre-wrap;
+}
+
+.nt-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}

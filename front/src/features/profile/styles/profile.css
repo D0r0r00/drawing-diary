@@ -1,0 +1,591 @@
+.profile-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+}
+
+.profile-window {
+  width: min(1160px, 100%);
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+}
+
+.profile-state {
+  min-height: 60vh;
+}
+
+/* ---------- top bar ---------- */
+.profile-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: calc(var(--topbar-h) + var(--safe-top));
+  padding: var(--safe-top) 12px 0;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: saturate(180%) blur(14px);
+  -webkit-backdrop-filter: saturate(180%) blur(14px);
+}
+
+.profile-topbar h1 {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 17px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-topbar-count {
+  margin-left: auto;
+  padding-right: 8px;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+/* ---------- layout ---------- */
+.profile-layout {
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr) 296px;
+  gap: 20px;
+  align-items: start;
+  padding: 8px 20px calc(48px + var(--safe-bottom));
+}
+
+.profile-left,
+.profile-right {
+  position: sticky;
+  top: calc(var(--topbar-h) + var(--safe-top) + 8px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.profile-center {
+  min-width: 0;
+}
+
+/* ---------- profile card ---------- */
+.profile-mini,
+.side-panel {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.profile-mini {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.profile-mini-avatar {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--surface-3);
+  color: var(--ink-3);
+}
+
+.profile-mini-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile-mini-name {
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+
+.profile-mini-bio {
+  margin-top: 6px;
+  color: var(--ink-2);
+  font-size: 14px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.profile-mini-meta {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 12px 0;
+  border-block: 1px solid var(--line);
+}
+
+.pf-clickable {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  padding: 4px;
+  border-radius: var(--r-xs);
+  transition: background-color 0.15s;
+}
+
+.pf-clickable:hover {
+  background: var(--surface-2);
+}
+
+.pf-clickable strong {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pf-clickable span {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.pf-actions {
+  width: 100%;
+}
+
+.pf-actions .pf-button {
+  width: 100%;
+}
+
+/* ---------- diary viewer ---------- */
+.diary-book {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.diary-page {
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.diary-page-empty {
+  display: grid;
+  place-items: center;
+  min-height: 360px;
+}
+
+.diary-empty-content {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: center;
+}
+
+.diary-empty-content p {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.diary-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+.diary-category {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.diary-visibility {
+  margin-left: auto;
+  padding: 2px 10px;
+  border-radius: var(--r-full);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.diary-title {
+  margin-top: 10px;
+  font-size: 24px;
+}
+
+.diary-image-wrapper,
+.diary-image-placeholder {
+  margin: 20px -24px 0;
+  aspect-ratio: 10 / 7;
+  border-block: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.diary-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #fff;
+}
+
+.diary-image-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--ink-3);
+}
+
+.diary-content {
+  margin-top: 20px;
+  font-size: 16px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.diary-content-empty {
+  color: var(--ink-3);
+}
+
+.diary-navigator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.diary-nav-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  transition: background-color 0.15s;
+}
+
+.diary-nav-button:hover {
+  background: var(--surface-2);
+}
+
+.diary-page-number {
+  min-width: 64px;
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.pf-detail-link {
+  display: flex;
+  justify-content: center;
+}
+
+.pf-detail-link button {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--r-full);
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.pf-detail-link button:hover {
+  background: var(--accent-soft);
+}
+
+/* ---------- side panels ---------- */
+.side-panel-title {
+  margin-bottom: 12px;
+  font-size: 15px;
+}
+
+/* calendar */
+.calendar-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -4px 0 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.calendar-navigation button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--ink-2);
+}
+
+.calendar-navigation button:hover {
+  background: var(--surface-2);
+}
+
+.calendar-weekdays,
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.calendar-weekdays span {
+  padding: 4px 0;
+  color: var(--ink-3);
+  font-size: 12px;
+  text-align: center;
+}
+
+.calendar-day {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: var(--ink-3);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar-day-muted {
+  opacity: 0.35;
+}
+
+.calendar-day-has-diary {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.calendar-day-has-diary:hover {
+  background: var(--surface-2);
+}
+
+.calendar-day-selected,
+.calendar-day-selected:hover {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.calendar-diary-dot {
+  position: absolute;
+  bottom: 3px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.calendar-day-selected .calendar-diary-dot {
+  background: var(--accent-ink);
+}
+
+.calendar-description {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.calendar-description .calendar-diary-dot {
+  position: static;
+}
+
+/* category */
+.category-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pf-category-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.category-item {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 600;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+
+.category-item span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.category-item:hover {
+  background: var(--surface-2);
+}
+
+.category-item-selected,
+.category-item-selected:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.pf-category-actions {
+  display: flex;
+}
+
+.pf-category-actions button,
+.pf-category-editor button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--ink-3);
+}
+
+.pf-category-actions button:hover:not(:disabled),
+.pf-category-editor button:hover:not(:disabled) {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+
+.pf-category-editor {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.pf-category-editor input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--accent);
+  border-radius: var(--r-sm);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  font-size: 14px;
+}
+
+.pf-category-editor input:focus {
+  outline: none;
+}
+
+.pf-category-add {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  margin-top: 4px;
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+  color: var(--ink-3);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pf-category-add:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.pf-category-error {
+  margin-top: 8px;
+}
+
+/* ---------- responsive ---------- */
+@media (max-width: 1100px) {
+  .profile-layout {
+    grid-template-columns: 272px minmax(0, 1fr);
+  }
+
+  .profile-left {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .profile-center {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .profile-right {
+    grid-column: 1;
+    grid-row: 2;
+    position: static;
+  }
+}
+
+@media (max-width: 760px) {
+  .profile-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 8px 16px calc(40px + var(--safe-bottom));
+  }
+
+  .profile-left,
+  .profile-right {
+    position: static;
+  }
+
+  .profile-mini {
+    flex-direction: row;
+    flex-wrap: wrap;
+    text-align: left;
+    gap: 12px 16px;
+  }
+
+  .profile-mini-avatar {
+    width: 64px;
+    height: 64px;
+  }
+
+  .profile-mini-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .profile-mini-name {
+    font-size: 18px;
+  }
+
+  .profile-mini-meta {
+    order: 3;
+  }
+
+  .pf-actions {
+    order: 4;
+  }
+
+  .profile-center {
+    order: 2;
+  }
+
+  .profile-right {
+    order: 3;
+  }
+
+  .diary-page {
+    padding: 20px 16px;
+  }
+
+  .diary-image-wrapper,
+  .diary-image-placeholder {
+    margin-inline: -16px;
+  }
+}

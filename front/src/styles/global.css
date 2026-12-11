@@ -1,0 +1,465 @@
+/* =========================================================
+   Font — NanumSquare Neo 가변 폰트 (전체 통일, 굵기 300~900)
+   ========================================================= */
+@font-face {
+  font-family: "NanumSquare Neo";
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+  src: url("https://cdn.jsdelivr.net/npm/nanumsquareneo@0.0.5/woff2/NanumSquareNeo-Variable.woff2")
+    format("woff2");
+}
+
+/* =========================================================
+   Design tokens
+   ========================================================= */
+:root {
+  /* color — 흰 종이 + 검정 연필 */
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f7f7f7;
+  --surface-3: #f0f0f0;
+  --line: #ececec;
+  --line-strong: #d6d6d6;
+
+  --ink: #111111;
+  --ink-2: #4d4d4d;
+  --ink-3: #8f8f8f;
+
+  /* 원고지 줄 */
+  --grid: #e6e6e6;
+  --grid-strong: #cfcfcf;
+
+  /* 포인트는 검정 하나만 */
+  --accent: #111111;
+  --accent-hover: #2b2b2b;
+  --accent-soft: #f2f2f2;
+  --accent-ink: #ffffff;
+  --highlight: #111111;
+  --highlight-soft: #f2f2f2;
+  --tape: transparent;
+
+  --danger: #d93025;
+  --danger-soft: #fdecea;
+  --success: #1e8e3e;
+
+  /* shape */
+  --r-xs: 6px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-full: 999px;
+  --r-wobble: 14px;
+  --r-wobble-2: 14px;
+
+  /* elevation: 거의 없음 */
+  --shadow-paper: none;
+  --shadow-float:
+    0 16px 40px -12px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.05);
+  --shadow-pop: none;
+
+  /* type */
+  --font:
+    "NanumSquare Neo", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
+    "Malgun Gothic", system-ui, sans-serif;
+  --font-hand: var(--font);
+  --font-display: var(--font);
+
+  /* layout */
+  --nav-w: 232px;
+  --nav-w-compact: 76px;
+  --tabbar-h: 60px;
+  --topbar-h: 56px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  color-scheme: light;
+}
+
+/* =========================================================
+   Reset
+   ========================================================= */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.55;
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.3;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+img,
+canvas,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+
+button {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-align: inherit;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+::placeholder {
+  color: var(--ink-3);
+  opacity: 1;
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline-offset: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* =========================================================
+   Shared primitives
+   ========================================================= */
+
+/* ---------- buttons ---------- */
+.btn,
+.pd-button,
+.pf-button,
+.auth-submit-button,
+.dd-submit,
+.canvas-header-save-button,
+.canvas-header-submit-button,
+.canvas-action-button,
+.room-invite-button,
+.create-diary-button,
+.login-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    transform 0.1s;
+}
+
+.btn:hover:not(:disabled),
+.pd-button:hover:not(:disabled),
+.pf-button:hover:not(:disabled),
+.canvas-header-save-button:hover:not(:disabled),
+.canvas-action-button:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.btn:active:not(:disabled),
+.pd-button:active:not(:disabled),
+.pf-button:active:not(:disabled),
+.auth-submit-button:active:not(:disabled),
+.dd-submit:active:not(:disabled),
+.canvas-header-submit-button:active:not(:disabled),
+.room-invite-button:active:not(:disabled),
+.create-diary-button:active:not(:disabled),
+.login-button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn:disabled,
+.pd-button:disabled,
+.pf-button:disabled,
+.auth-submit-button:disabled,
+.dd-submit:disabled,
+.canvas-header-save-button:disabled,
+.canvas-header-submit-button:disabled,
+.canvas-action-button:disabled,
+.room-invite-button:disabled,
+.create-diary-button:disabled,
+.login-button:disabled {
+  opacity: 0.45;
+}
+
+/* primary */
+.btn-primary,
+.pd-button.primary,
+.pf-button.primary,
+.auth-submit-button,
+.dd-submit,
+.canvas-header-submit-button,
+.room-invite-button,
+.create-diary-button,
+.login-button {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.btn-primary:hover:not(:disabled),
+.pd-button.primary:hover:not(:disabled),
+.pf-button.primary:hover:not(:disabled),
+.auth-submit-button:hover:not(:disabled),
+.dd-submit:hover:not(:disabled),
+.canvas-header-submit-button:hover:not(:disabled),
+.room-invite-button:hover:not(:disabled),
+.create-diary-button:hover:not(:disabled),
+.login-button:hover:not(:disabled) {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+}
+
+/* text-only button */
+.text-button,
+.dd-link,
+.pd-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 8px;
+  margin: 0 -8px;
+  border-radius: var(--r-xs);
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 600;
+  transition:
+    color 0.15s,
+    background-color 0.15s;
+}
+
+.text-button:hover:not(:disabled),
+.dd-link:hover:not(:disabled),
+.pd-link:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.text-button:disabled,
+.dd-link:disabled,
+.pd-link:disabled {
+  opacity: 0.4;
+}
+
+.dd-danger {
+  color: var(--danger);
+}
+
+.dd-danger:hover:not(:disabled) {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+/* icon button (공통 36px 터치 영역) */
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-full);
+  color: var(--ink-2);
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+
+.icon-btn:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+/* ---------- form fields ---------- */
+.field-input,
+.pd-select,
+.pd-textarea,
+.room-filter,
+.auth-field input,
+.dd-comment-form textarea,
+.dd-edit textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 15px;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.field-input:focus,
+.pd-select:focus,
+.pd-textarea:focus,
+.room-filter:focus,
+.auth-field input:focus,
+.dd-comment-form textarea:focus,
+.dd-edit textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  outline: none;
+}
+
+textarea.pd-textarea,
+.dd-comment-form textarea,
+.dd-edit textarea {
+  min-height: 96px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+/* ---------- avatar ---------- */
+.avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: var(--r-full);
+  background: var(--surface-3);
+  color: var(--ink-3);
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---------- inline states ---------- */
+.state-box,
+.feed-state,
+.dd-state,
+.profile-state,
+.room-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 56px 24px;
+  color: var(--ink-2);
+  text-align: center;
+  font-size: 14px;
+}
+
+.dd-error,
+.pd-error,
+.auth-error,
+.pf-category-error {
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* ---------- skeleton ---------- */
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--surface-2) 25%,
+    var(--surface-3) 50%,
+    var(--surface-2) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* ---------- scrollbars ---------- */
+@media (hover: hover) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

@@ -1,0 +1,124 @@
+.st-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.st-section h2 {
+  font-size: 15px;
+  color: var(--ink-2);
+}
+
+.st-account {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.st-account .avatar {
+  width: 56px;
+  height: 56px;
+  font-size: 20px;
+}
+
+.st-account strong {
+  display: block;
+  font-size: 17px;
+}
+
+.st-account span {
+  color: var(--ink-3);
+  font-size: 14px;
+  word-break: break-all;
+}
+
+.st-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.st-row p {
+  color: var(--ink-3);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.st-btn {
+  flex-shrink: 0;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-full);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.st-btn:hover:not(:disabled) {
+  background: var(--surface-3);
+}
+
+.st-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.st-btn.danger {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: #fff;
+}
+
+.st-btn.danger:hover:not(:disabled) {
+  background: var(--danger);
+  filter: brightness(0.92);
+}
+
+.st-danger-zone {
+  border-color: rgba(201, 58, 58, 0.35);
+  background: var(--danger-soft);
+}
+
+.st-danger-zone h2 {
+  color: var(--danger);
+}
+
+.st-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.st-confirm label {
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.st-confirm input {
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  font-size: 15px;
+}
+
+.st-confirm input:focus {
+  border-color: var(--danger);
+  outline: none;
+}
+
+.st-confirm-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
