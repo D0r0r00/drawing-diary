@@ -854,24 +854,114 @@ psql "$DATABASE_URL" -v target_user_id=2 -f infra/seed-dummy-diaries.sql
 - ⚠️ **이 카테고리를 쓰던 일기는 지워지지 않는다.** 해당 일기들의 `category_id`가 null로 바뀔 뿐이며, 이후 그 일기를 조회하면 `categoryId`/`categoryName`이 둘 다 null로 내려간다. 분류는 일기에 붙은 꼬리표일 뿐이라 꼬리표를 떼는 일이 일기를 지우는 결과가 되어서는 안 되기 때문.
 
 ## Realtime
-### 실시간 협업 연결
-- WebSocket /ws/diaries/{diaryId}
+방(Room)에서 함께 그리는 동안 획을 다른 멤버에게 실시간으로 전달한다. STOMP over WebSocket.
 
-### 그림 객체 생성
-- SEND /app/diaries/{diaryId}/objects/create
-- Body: { objectId, objectType, objectData }
+> **서버는 중계만 한다.** 받은 획을 같은 방 구독자에게 그대로 전달할 뿐 저장하지 않는다.
+> 그림 저장은 지금처럼 [작업 상태 임시 저장](#작업-상태-임시-저장) `PUT /api/rooms/{roomId}/canvas`가 맡는다.
+> 충돌 해결, 메시지 순서 보장, 끊긴 동안 놓친 획 복구, 커서 공유, undo/redo 동기화는 하지 않는다.
 
-### 그림 객체 수정
-- SEND /app/diaries/{diaryId}/objects/update
-- Body: { objectId, objectData }
+참고 구현: `backend/src/test/resources/ws-test.html` (아래 접속 순서를 그대로 구현한 테스트 페이지)
 
-### 그림 객체 삭제
-- SEND /app/diaries/{diaryId}/objects/delete
-- Body: { objectId }
+### 연결
+프론트는 **SockJS**로 연결한다(참고 구현과 같은 방식).
 
-### 변경사항 구독
-- SUBSCRIBE /topic/diaries/{diaryId}
-- Response: { eventType, userId, objectId, objectData, timestamp }
+| 환경 | SockJS URL |
+|---|---|
+| 로컬 | `http://localhost:8080/ws` |
+| 배포 | `https://drawing-diary-production.up.railway.app/ws` |
+
+```js
+import { Client } from "@stomp/stompjs";
+import SockJS from "sockjs-client";
+
+const client = new Client({
+  webSocketFactory: () => new SockJS(`${API_BASE_URL}/ws`),
+  connectHeaders: { Authorization: `Bearer ${accessToken}` },
+  reconnectDelay: 3000,
+  heartbeatIncoming: 10000,
+  heartbeatOutgoing: 10000,
+});
+```
+
+- 허용 오리진: `http://localhost:*`, `http://127.0.0.1:*`, `https://1462kcal.github.io`. 다른 도메인에서 띄우려면 서버 환경변수 `WS_ALLOWED_ORIGINS`에 추가한다(쉼표 구분).
+- 핸드셰이크에는 인증이 없다(브라우저 WebSocket은 헤더를 못 붙인다). **인증은 CONNECT 프레임에서 한다.**
+
+### CONNECT 헤더
+```
+Authorization: Bearer {accessToken}
+```
+REST와 같은 accessToken이다. refreshToken은 거부된다.
+
+### 경로
+| 동작 | 경로 | 조건 |
+|---|---|---|
+| 구독 | `/topic/rooms/{roomId}` | 그 방의 멤버만. 이 형식이 아닌 `/topic` 경로는 전부 거부 |
+| 발행 | `/app/rooms/{roomId}/stroke` | 그 방의 멤버만. 비멤버가 보내면 조용히 버려진다(ERROR 없음) |
+
+### 메시지 형식
+발행과 수신이 같은 형식이다.
+```json
+{
+  "senderId": 164,
+  "tool": "pen",
+  "color": "#e03131",
+  "size": 6,
+  "opacity": 1,
+  "points": [[10, 20], [30, 40], [50, 60]]
+}
+```
+| 필드 | 타입 | 설명 |
+|---|---|---|
+| `senderId` | number | 보낸 사람 userId. **서버가 인증 정보로 채운다.** 보낼 때는 생략해도 되고, 아무 값이나 넣어도 덮어쓴다 |
+| `tool` | string | 캔버스 도구 이름(`pen`, `eraser` 등). 서버는 해석하지 않는다 |
+| `color` | string | `#rrggbb` |
+| `size` | number | 선 굵기 |
+| `opacity` | number | 0~1 |
+| `points` | number[][] | 획을 이루는 점 `[[x, y], ...]` (정수) |
+
+- 획 하나가 **끝났을 때(mouseup/pointerup) 한 번** 보낸다.
+- 보낸 사람도 같은 주제를 구독하고 있으면 자기 획을 되돌려 받는다. **`senderId`가 내 userId면 무시한다.**
+- ⚠️ 현재 프론트 캔버스의 `Stroke`는 `points`가 평면 배열 `[x1, y1, x2, y2, ...]`이고 굵기 필드가 `strokeWidth`다. 보낼 때와 받을 때 변환이 필요하다.
+
+### 접속 순서 (onConnect 안에서, 반드시 이 순서로)
+1. `/topic/rooms/{roomId}`를 **먼저** 구독한다
+2. 기존 그림을 그리는 동안 들어오는 획은 배열에 쌓아 둔다
+3. `GET /api/rooms/{roomId}/canvas`로 기존 그림을 받아 그린다
+4. 쌓아 둔 획을 받은 순서대로 이어 그린다
+5. 이후 들어오는 획은 즉시 그린다
+
+구독을 GET보다 늦게 하면, GET 응답이 오고 구독이 시작되기 전 사이에 그어진 획이 사라진다.
+
+### 재연결
+- `reconnectDelay: 3000` — 끊기면 3초 뒤 자동 재연결
+- `heartbeatIncoming: 10000`, `heartbeatOutgoing: 10000`
+- 재연결되면 `onConnect`가 다시 불린다. **캔버스를 비우고 위 1~5단계를 처음부터 다시** 밟는다. 끊긴 동안 놓친 획은 서버가 복구해주지 않으므로, 3단계에서 받은 저장본이 그 공백을 메운다(마지막 임시 저장 시점까지).
+
+### 거부 사유
+연결이나 구독이 거부되면 서버가 **ERROR 프레임을 보내고 연결을 끊는다.** 사유는 ERROR 프레임의 `message` 헤더에 REST 401 응답의 `code`와 같은 값으로 온다. 본문에는 사람이 읽는 문구가 들어 있다.
+
+| `message` 헤더 | 언제 | 프론트 대응 |
+|---|---|---|
+| `TOKEN_MISSING` | CONNECT에 `Authorization: Bearer ...`가 없음 | 로그인 화면으로 |
+| `TOKEN_EXPIRED` | accessToken 만료 | `POST /api/auth/refresh` 후 새 토큰으로 다시 연결 |
+| `TOKEN_INVALID` | 위조·형식 오류·refreshToken을 넣음 | 로그인 화면으로 |
+| `FORBIDDEN` | 방 멤버가 아님, 없는 방, 허용되지 않은 구독 경로 | 재연결해도 소용없다. 재연결을 멈추고 안내 |
+
+```js
+client.onStompError = (frame) => {
+  switch (frame.headers.message) {
+    case "TOKEN_EXPIRED": /* refresh 후 connectHeaders 갱신 */ break;
+    case "FORBIDDEN":     client.deactivate(); break;
+    default:              client.deactivate(); /* 로그인 화면 */
+  }
+};
+```
+⚠️ `reconnectDelay`가 켜져 있으면 거부된 뒤에도 같은 토큰으로 계속 재연결을 시도한다. `TOKEN_EXPIRED`는 토큰을 바꾼 뒤 재연결하고, 나머지는 `deactivate()`로 멈춰야 한다.
+
+없는 방과 비멤버를 같은 `FORBIDDEN`으로 내는 것은 의도다. 구분해주면 남의 방 번호가 존재하는지 알아내는 데 쓰일 수 있다.
+
+### 제약: 서버 인스턴스 1개
+메시지 브로커가 서버 메모리 안에 있다(Spring SimpleBroker). Railway 인스턴스가 **하나일 때만** 올바르게 동작한다. 인스턴스를 늘리면 서로 다른 인스턴스에 붙은 사용자끼리는 획이 전달되지 않는다. 늘려야 할 때는 외부 브로커(RabbitMQ STOMP 등)나 Redis pub/sub로 인스턴스 간 중계를 붙여야 한다.
 
 ## Friend
 ### 친구 요청
@@ -1166,6 +1256,99 @@ AI 서버는 응답 헤더에 `Content-Type: image/png`를 붙이지만 **실제
    점수만 저장되고 코멘트가 빠지는 중간 상태도 생기지 않는다
 
 이미 점수가 있으면 갱신된다(일기와 1:1). 좋아요 점수는 저장 시점의 좋아요 수로 다시 계산된다.
+
+### 그림 분석 (무드 · 시각 특성 · 관련성)
+일기의 완성 그림(`final_img_url`)을 AI 서버에 보내 분석 결과를 받아온다. **결과는 저장하지 않는다** — 호출할 때마다 AI 서버를 새로 부르고, 받은 값을 그대로 돌려준다.
+
+| 경로 | 내용 | 권한 | 처리 시간(실측) |
+|---|---|---|---|
+| `POST /api/diaries/{diaryId}/ai-mood` | 명도·채도·감정 지수·주요 색 | 일기를 **볼 수 있는** 사람 | 약 2~4초 |
+| `POST /api/diaries/{diaryId}/ai-visual` | 색 비율·다양성·화면 사용·구도 | 일기를 **볼 수 있는** 사람 | 약 1~2초 |
+| `POST /api/diaries/{diaryId}/ai-relevance` | 그림이 일기 내용을 얼마나 표현했는지 | 일기의 **협업자**만 | 약 15~20초 |
+
+- 인증 필요, **Body 없음**. 상태를 바꾸지 않지만 POST다 — 호출마다 AI 서버(관련성은 Gemini)를 부르므로, 브라우저 프리페치·링크 미리보기 같은 GET 자동 요청으로 비용이 나가지 않게 했다.
+- 무드·시각은 OpenCV 계산이라 가볍다. 관련성은 Gemini를 여러 번 불러 느리고 비용이 들어서, [AI 점수 자동 산정](#ai-점수-자동-산정)처럼 협업자만 부를 수 있다.
+- 완성 그림을 읽는 규칙은 점수 자동 산정과 같다(우리 `/api/images/{id}`면 DB에서, 외부 URL이면 다운로드).
+- 서버가 Render 무료 티어라 잠들어 있으면 첫 호출에 **약 1분**이 더 걸린다. 타임아웃을 넉넉히 둘 것.
+
+공통 오류
+- 400: 완성 그림이 없음 / **webp 그림으로 무드·시각 분석 요청**(AI 서버가 png·jpeg만 받음. 관련성은 webp도 가능)
+- 403: 일기를 볼 수 없음 / 관련성을 협업자가 아닌 사람이 요청
+- 404: 없는 diaryId
+- 502: AI 서버 호출 실패 — 메시지로 원인 구분([AI 서버 호출 실패 시](#ai-서버-호출-실패-시)). AI가 200을 줘도 필수 필드가 빠졌거나 점수가 0~100을 벗어나면 502로 끊는다
+
+#### 무드 — `POST /api/diaries/{diaryId}/ai-mood`
+```json
+{
+  "brightness": 0.2908,
+  "saturation": 0.0784,
+  "achromaticRatio": 0.9013,
+  "pleasureIndex": 0.2179,
+  "dominantColors": [
+    { "hex": "#000000", "ratio": 0.4948 },
+    { "hex": "#C0C0C0", "ratio": 0.0779 }
+  ]
+}
+```
+| 필드 | 설명 |
+|---|---|
+| `brightness` | 평균 명도 0~1 (흰 배경을 뺀 그림 영역 기준) |
+| `saturation` | 평균 채도 0~1 |
+| `achromaticRatio` | 무채색 픽셀 비율 0~1 |
+| `pleasureIndex` | `0.69 × 명도 + 0.22 × 채도`. 밝고 선명할수록 높다 |
+| `dominantColors` | 많이 쓴 색 최대 5개. `hex`는 32단위로 양자화된 색, `ratio`는 그림 영역 대비 비율 |
+
+프론트의 무드 트래커(`features/diary/utils/mood.ts`)가 지금 브라우저에서 계산하는 것과 **같은 공식**이다. 서버 값으로 바꿀 때 숫자 의미가 그대로 이어진다.
+
+#### 시각 특성 — `POST /api/diaries/{diaryId}/ai-visual`
+```json
+{
+  "colorRatio": 0.0102,
+  "colorEntropy": 0.6359,
+  "colorConcentration": 0.3454,
+  "canvasUsage": 1.0,
+  "pixelCoverage": 0.0939,
+  "centerX": 0.4914,
+  "centerY": 0.5385,
+  "spatialDistribution": [[0.0855, 0.0763, 0.0604], [0.0777, 0.1279, 0.095], [0.0894, 0.138, 0.0949]]
+}
+```
+| 필드 | 설명 |
+|---|---|
+| `colorRatio` | 그림 영역 중 유채색 비율 0~1 |
+| `colorEntropy` | 색 다양성 0~1 |
+| `colorConcentration` | 가장 많이 쓴 색의 비율 0~1. **유채색이 없으면 `null`** |
+| `canvasUsage` | 그림이 차지하는 범위(경계 상자)의 화면 비율 0~1 |
+| `pixelCoverage` | 실제로 칠해진 픽셀 비율 0~1 |
+| `centerX` / `centerY` | 그림 무게중심 (0=왼쪽·위, 1=오른쪽·아래) |
+| `spatialDistribution` | 화면을 3×3으로 나눈 칸별 칠해진 비율 `[행][열]` |
+
+#### 관련성 — `POST /api/diaries/{diaryId}/ai-relevance`
+```json
+{
+  "diaryElements": ["비", "창가", "고양이", "책", "책 읽기"],
+  "imageDescription": "비가 내리는 창가 옆 의자에 앉은 여성이 책을 읽고 있으며, 그녀의 무릎 위 책 위에 고양이가 엎드려 자고 있습니다.",
+  "matchedElements": ["비", "창가", "고양이", "책", "책 읽기"],
+  "totalElements": 5,
+  "matchedCount": 5,
+  "elementMatchRatio": 1.0,
+  "elementMatchScore": 100.0,
+  "semanticSimilarity": 0.9205,
+  "semanticScore": 92.05,
+  "relevanceScore": 97.61
+}
+```
+| 필드 | 설명 |
+|---|---|
+| `diaryElements` | 일기에서 뽑은 핵심 요소 |
+| `imageDescription` | AI가 그림을 보고 쓴 설명 |
+| `matchedElements` | 그림에서 확인된 핵심 요소 |
+| `totalElements` / `matchedCount` | 요소 수 / 확인된 수 |
+| `elementMatchRatio` / `elementMatchScore` | 확인 비율 0~1 / 100점 환산 |
+| `semanticSimilarity` / `semanticScore` | 일기와 그림 설명의 의미 유사도 0~1 / 100점 환산 |
+| `relevanceScore` | 최종 관련성 0~100 (소수 둘째 자리) |
+
+⚠️ 이 `relevanceScore`는 [AI 점수](#ai-점수-저장)의 `relevanceScore`(정수, 랭킹에 쓰임)와 **다른 값**이다. 계산 방식이 다른 별개의 평가이고, 랭킹에는 들어가지 않는다.
 
 ### AI 서버 실제 응답 형식 (확인 완료)
 AI 서버의 `/openapi.json`과 실호출로 확인한 결과다.
