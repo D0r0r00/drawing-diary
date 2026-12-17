@@ -743,3 +743,54 @@
 .diary-prompt-list button:hover:not(:disabled) {
   border-color: var(--ink);
 }
+
+/* ---------- 실시간 연결 상태 ---------- */
+.realtime-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: var(--r-full);
+  background: var(--surface-3);
+  color: var(--ink-2);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.realtime-badge i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink-3);
+}
+
+.realtime-badge.live i {
+  background: var(--success);
+  animation: realtime-pulse 1.6s ease-in-out infinite;
+}
+
+.realtime-badge.reconnecting i,
+.realtime-badge.connecting i,
+.realtime-badge.syncing i {
+  background: #f2a900;
+}
+
+.realtime-badge.forbidden,
+.realtime-badge.unauthorized {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.realtime-badge.forbidden i,
+.realtime-badge.unauthorized i {
+  background: var(--danger);
+}
+
+@keyframes realtime-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}

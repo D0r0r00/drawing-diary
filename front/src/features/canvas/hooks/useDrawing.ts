@@ -4,6 +4,7 @@ import Konva from "konva";
 
 import { useCanvasStore } from "../store/canvasStore";
 import type { Stroke } from "../types/stroke";
+import { emitLocalStroke } from "../realtime/strokeBus";
 
 export default function useDrawing() {
   const {
@@ -91,6 +92,16 @@ export default function useDrawing() {
   };
 
   const endDrawing = () => {
+    // 획 하나를 다 그렸을 때(pointerup) 한 번 → 실시간 협업으로 전달
+    if (isDrawing && currentStrokeId) {
+      const finished = useCanvasStore
+        .getState()
+        .layers.flatMap((layer) => layer.strokes)
+        .find((stroke) => stroke.id === currentStrokeId);
+
+      if (finished) emitLocalStroke(finished);
+    }
+
     setIsDrawing(false);
     setCurrentStrokeId(null);
   };

@@ -44,7 +44,13 @@ export default function MoodPanel({
     <section className="dd-score mood-panel">
       <div className="mood-panel-head">
         <div className="dd-section-label">그림 무드</div>
-        <small>그림의 색을 분석한 결과예요</small>
+        <small>
+          {mood?.source === "server"
+            ? "AI 서버 색채 분석"
+            : mood?.source === "browser"
+              ? "AI 서버 응답이 없어 브라우저에서 계산했어요"
+              : "AI 서버가 그림의 색을 분석하는 중 (처음엔 최대 1분)"}
+        </small>
       </div>
 
       {mood ? (

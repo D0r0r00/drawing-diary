@@ -48,6 +48,10 @@ interface CanvasStore {
   addStroke: (stroke: Stroke) => void;
   updateStroke: (strokeId: string, points: number[]) => void;
 
+  // 실시간 협업: 받은 획 추가 / 받은 획 전부 지우기(재연결 시)
+  addRemoteStroke: (stroke: Stroke) => void;
+  clearRemoteStrokes: () => void;
+
   // ===========================
   // History
   // ===========================
@@ -293,6 +297,35 @@ export const useCanvasStore = create<CanvasStore>((set) => {
           redoStack: [],
         };
       }),
+
+    // 다른 멤버의 획: 맨 위 레이어(기본 Layer 1)에 추가, undo 기록에는 넣지 않음
+    addRemoteStroke: (stroke) =>
+      set((state) => {
+        const target = state.layers[0];
+        if (!target) return state;
+
+        return {
+          layers: state.layers.map((layer) =>
+            layer.id === target.id
+              ? {
+                  ...layer,
+                  strokes: [
+                    ...layer.strokes,
+                    { ...stroke, layerId: target.id, remote: true },
+                  ],
+                }
+              : layer,
+          ),
+        };
+      }),
+
+    clearRemoteStrokes: () =>
+      set((state) => ({
+        layers: state.layers.map((layer) => ({
+          ...layer,
+          strokes: layer.strokes.filter((stroke) => !stroke.remote),
+        })),
+      })),
 
     // Stroke의 points 업데이트
     updateStroke: (strokeId, points) =>

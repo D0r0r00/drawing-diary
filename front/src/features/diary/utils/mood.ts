@@ -1,10 +1,10 @@
+import { apiFetch } from "../../../api/client";
+
 // ========================================
 // 그림 무드 분석
 // AI 서버 ai-server/app/services/mood_service.py (POST /api/ai/mood)와
-// 같은 공식을 브라우저에서 그대로 계산한다.
-// - 아직 Spring 백엔드에 무드 API가 연결되지 않았고,
-//   AI 서버는 CORS 설정이 없어 브라우저에서 직접 호출할 수 없기 때문
-// - 백엔드 연동이 끝나면 analyzeDiaryMood 안에서 서버 응답을 쓰도록 바꾸면 됨
+// 같은 공식이다. 일기 무드는 백엔드(POST /api/diaries/{id}/ai-mood)를 거쳐
+// AI 서버 결과를 쓰고, 서버가 응답하지 못하면 아래 브라우저 계산으로 대체한다.
 //
 // 공식 (mood_service.py 기준)
 //   그림 영역  : 흰 배경(gray >= 245) 제외 (+ 투명 픽셀 제외)
@@ -22,6 +22,7 @@ export interface MoodResult {
   paletteRatios: number[]; // 대표색별 비율 0~1 (서버 dominantColors.ratio와 같음)
   score: number; // Pleasure 지수 × 100 (0~91)
   label: string; // 한 줄 무드 이름
+  source?: "server" | "browser"; // AI 서버 분석인지, 브라우저 계산(대체)인지
 }
 
 const SAMPLE_SIZE = 160; // 분석용으로 줄일 최대 변 길이(px)
@@ -148,16 +149,80 @@ function canvasDataToSrc(canvasData: string) {
     : `data:image/png;base64,${canvasData}`;
 }
 
-const cache = new Map<number, MoodResult>();
+// ========================================
+// AI 서버 무드 분석 (POST /api/diaries/{id}/ai-mood, 백엔드가 AI 서버를 대신 호출)
+// 실패하면(서버 잠듦·webp 그림·네트워크) 같은 공식의 브라우저 계산으로 대체
+// ========================================
 
-export async function analyzeDiaryMood(diary: {
-  id: number;
+interface ServerMood {
+  brightness: number; // 0~1
+  saturation: number; // 0~1
+  achromaticRatio: number; // 0~1
+  pleasureIndex: number; // 0~1
+  dominantColors: { hex: string; ratio: number }[];
+}
+
+const SERVER_TIMEOUT = 90_000; // Render 무료 서버가 깨어나는 데 ~1분
+const MAX_PARALLEL = 3; // 트래커에서 한꺼번에 몰리지 않게
+
+let running = 0;
+const waiting: (() => void)[] = [];
+
+async function withLimit<T>(task: () => Promise<T>): Promise<T> {
+  if (running >= MAX_PARALLEL) {
+    await new Promise<void>((resolve) => waiting.push(resolve));
+  }
+  running += 1;
+  try {
+    return await task();
+  } finally {
+    running -= 1;
+    waiting.shift()?.();
+  }
+}
+
+async function fetchServerMood(diaryId: number): Promise<MoodResult> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), SERVER_TIMEOUT);
+
+  try {
+    const data = await apiFetch<ServerMood>(`/api/diaries/${diaryId}/ai-mood`, {
+      method: "POST",
+      signal: controller.signal,
+    });
+
+    if (
+      typeof data?.brightness !== "number" ||
+      typeof data?.saturation !== "number"
+    ) {
+      throw new Error("무드 응답 형식이 올바르지 않아요.");
+    }
+
+    const brightness = Math.round(data.brightness * 100);
+    const saturation = Math.round(data.saturation * 100);
+    const colors = Array.isArray(data.dominantColors)
+      ? data.dominantColors.slice(0, 5)
+      : [];
+
+    return {
+      brightness,
+      saturation,
+      achromatic: Math.round((data.achromaticRatio ?? 0) * 100),
+      palette: colors.map((c) => c.hex.toLowerCase()),
+      paletteRatios: colors.map((c) => c.ratio),
+      score: Math.round((data.pleasureIndex ?? 0) * 100),
+      label: moodLabel(brightness, saturation),
+      source: "server",
+    };
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+async function analyzeInBrowser(diary: {
   canvasData?: string | null;
   imageUrl?: string | null;
 }): Promise<MoodResult> {
-  const cached = cache.get(diary.id);
-  if (cached) return cached;
-
   const sources = [
     diary.canvasData ? canvasDataToSrc(diary.canvasData) : null,
     diary.imageUrl ?? null,
@@ -167,13 +232,37 @@ export async function analyzeDiaryMood(diary: {
 
   for (const src of sources) {
     try {
-      const result = await analyzeImage(src);
-      cache.set(diary.id, result);
-      return result;
+      return { ...(await analyzeImage(src)), source: "browser" };
     } catch (error) {
       lastError = error;
     }
   }
 
   throw lastError;
+}
+
+// 같은 일기를 여러 화면에서 동시에 요청해도 서버는 한 번만 부르도록 Promise를 캐시
+const cache = new Map<number, Promise<MoodResult>>();
+
+export function analyzeDiaryMood(diary: {
+  id: number;
+  canvasData?: string | null;
+  imageUrl?: string | null;
+}): Promise<MoodResult> {
+  const cached = cache.get(diary.id);
+  if (cached) return cached;
+
+  const job = withLimit(() => fetchServerMood(diary.id)).catch((error) => {
+    console.warn(
+      `AI 서버 무드 분석 실패(일기 ${diary.id}), 브라우저 계산으로 대체:`,
+      error,
+    );
+    return analyzeInBrowser(diary);
+  });
+
+  // 둘 다 실패하면 다음에 다시 시도할 수 있게 캐시에서 뺌
+  job.catch(() => cache.delete(diary.id));
+  cache.set(diary.id, job);
+
+  return job;
 }

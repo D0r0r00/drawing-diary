@@ -24,6 +24,8 @@ export const MOCK_DIARIES: Diary[] = [
   {
     id: 1,
     title: "오늘의 일기",
+    content: "",
+    thumbnailUrl: null,
     imageUrl: null,
     createdAt: "2026-08-25",
     categoryId: 1,
@@ -33,6 +35,8 @@ export const MOCK_DIARIES: Diary[] = [
   {
     id: 2,
     title: "ㅇㅇ",
+    content: "",
+    thumbnailUrl: null,
     imageUrl: null,
     createdAt: "2026-08-24",
     categoryId: 1,
@@ -42,6 +46,8 @@ export const MOCK_DIARIES: Diary[] = [
   {
     id: 3,
     title: "ㅇㅇ2",
+    content: "",
+    thumbnailUrl: null,
     imageUrl: null,
     createdAt: "2026-08-23",
     categoryId: 2,
@@ -51,6 +57,8 @@ export const MOCK_DIARIES: Diary[] = [
   {
     id: 4,
     title: "주말 일기",
+    content: "",
+    thumbnailUrl: null,
     imageUrl: null,
     createdAt: "2026-08-22",
     categoryId: 1,
@@ -60,6 +68,8 @@ export const MOCK_DIARIES: Diary[] = [
   {
     id: 5,
     title: "그림일기",
+    content: "",
+    thumbnailUrl: null,
     imageUrl: null,
     createdAt: "2026-08-21",
     categoryId: 2,
@@ -69,6 +79,8 @@ export const MOCK_DIARIES: Diary[] = [
   {
     id: 6,
     title: "ㄲㄱㄱ",
+    content: "",
+    thumbnailUrl: null,
     imageUrl: null,
     createdAt: "2026-08-20",
     categoryId: 2,

@@ -90,7 +90,8 @@ async function requestRefresh(): Promise<string | null> {
   }
 }
 
-function refreshAccessToken(): Promise<string | null> {
+// 실시간 협업(WebSocket)도 같은 재발급 로직을 쓰도록 export
+export function refreshAccessToken(): Promise<string | null> {
   if (!refreshPromise) {
     refreshPromise = requestRefresh().finally(() => {
       refreshPromise = null;

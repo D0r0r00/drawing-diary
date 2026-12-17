@@ -16,6 +16,8 @@ import {
 } from "../features/canvas/utils/draftRooms";
 import DraftListDialog from "../features/canvas/components/DraftListDialog";
 import DiaryPromptCard from "../features/canvas/components/DiaryPromptCard";
+import RealtimeBadge from "../features/canvas/components/RealtimeBadge";
+import useRealtime from "../features/canvas/hooks/useRealtime";
 import { uploadImage } from "../api/image";
 
 import { useCanvasStore } from "../features/canvas/store/canvasStore";
@@ -66,6 +68,13 @@ export default function CanvasPage() {
   // ========================================
 
   const numericRoomId = Number(roomId);
+
+  // 실시간 협업 연결 (기존 그림을 다 불러온 뒤 시작)
+  const { status: realtimeStatus } = useRealtime(
+    numericRoomId,
+    stageRef,
+    !isLoading,
+  );
 
   // ========================================
   // 페이지를 떠날 때 AI 가이드 정리
@@ -338,6 +347,7 @@ export default function CanvasPage() {
                 {lastSavedAt
                   ? `${formatTime(lastSavedAt)}에 임시 저장됨`
                   : "아직 저장하지 않았어요"}
+                <RealtimeBadge status={realtimeStatus} />
               </small>
             </div>
           </div>
