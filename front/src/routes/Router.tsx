@@ -16,7 +16,7 @@ import PublicRoute from "./PublicRoute";
 
 export default function Router() {
   return (
-    <BrowserRouter basename="/drawing-diary-frontend/">
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <Routes>
         {/* 로그인하지 않아도 접근 가능한 페이지 */}
         <Route element={<PublicRoute />}>
